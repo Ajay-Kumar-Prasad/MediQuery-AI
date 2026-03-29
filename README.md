@@ -9,6 +9,8 @@
 ![Python](https://img.shields.io/badge/Language-Python%203.9+-534AB7?style=flat-square)
 ![GCP](https://img.shields.io/badge/Cloud-Google%20Cloud-639922?style=flat-square)
 
+**Live Demo:**[https://mediquery-ai-318808090470.us-central1.run.app/](https://mediquery-ai-318808090470.us-central1.run.app/)
+
 ---
 
 ## Use Case
@@ -32,6 +34,10 @@ Healthcare workers — doctors, nurses, and administrative staff — often need 
 | NL → SQL → Execute → Results | Full pipeline: `google_ml.predict()` → execute → structured output |
 
 ---
+
+## Screenshots
+
+![alt text](assets/image1.png) ![alt text](assets/image2.png) ![alt text](assets/image3.png) ![alt text](assets/image4.png)
 
 ## System Architecture
 

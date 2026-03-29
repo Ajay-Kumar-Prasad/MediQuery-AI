@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediQuery AI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; }
+
+  header {
+    background: #0f6e56; color: white; padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 20px; font-weight: 600; }
+  header span { font-size: 12px; opacity: 0.8; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+  .query-bar {
+    background: white; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 24px;
+  }
+  .query-bar label { font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 8px; display: block; }
+  .query-row { display: flex; gap: 12px; }
+  .query-row input {
+    flex: 1; padding: 12px 16px; border: 1.5px solid #e2e8f0;
+    border-radius: 8px; font-size: 15px; outline: none; transition: border .2s;
+  }
+  .query-row input:focus { border-color: #0f6e56; }
+  .query-row button {
+    padding: 12px 24px; background: #0f6e56; color: white;
+    border: none; border-radius: 8px; font-size: 15px;
+    font-weight: 600; cursor: pointer; transition: background .2s;
+  }
+  .query-row button:hover { background: #085041; }
+  .query-row button:disabled { background: #a0aec0; cursor: not-allowed; }
+
+  .demo-pills { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    background: #e1f5ee; color: #0f6e56; border: 1px solid #9fe1cb;
+    border-radius: 20px; padding: 4px 12px; font-size: 12px;
+    cursor: pointer; transition: background .2s;
+  }
+  .pill:hover { background: #9fe1cb; }
+
+  .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 900px) { .dashboard { grid-template-columns: 1fr; } }
+
+  .card {
+    background: white; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .card h2 { font-size: 14px; font-weight: 600; color: #4a5568; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .sql-box {
+    background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 12px 16px; font-family: monospace; font-size: 13px;
+    color: #2d3748; white-space: pre-wrap; word-break: break-word;
+    max-height: 120px; overflow-y: auto; margin-bottom: 16px;
+  }
+
+  .results-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .results-table th {
+    background: #f7fafc; padding: 8px 12px; text-align: left;
+    border-bottom: 2px solid #e2e8f0; font-weight: 600; color: #4a5568;
+    white-space: nowrap;
+  }
+  .results-table td {
+    padding: 8px 12px; border-bottom: 1px solid #f0f4f8; color: #2d3748;
+  }
+  .results-table tr:hover td { background: #f7fafc; }
+  .table-wrap { max-height: 360px; overflow-y: auto; }
+
+  .count-badge {
+    display: inline-block; background: #e1f5ee; color: #0f6e56;
+    border-radius: 12px; padding: 2px 10px; font-size: 12px;
+    font-weight: 600; margin-left: 8px;
+  }
+
+  .chart-wrap { position: relative; height: 360px; }
+
+  .history { margin-top: 24px; }
+  .history-item {
+    background: white; border-radius: 8px; padding: 12px 16px;
+    margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: box-shadow .2s;
+  }
+  .history-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .history-item .q { font-size: 14px; color: #2d3748; }
+  .history-item .meta { font-size: 12px; color: #a0aec0; white-space: nowrap; margin-left: 12px; }
+
+  .status { font-size: 13px; color: #a0aec0; margin-top: 8px; min-height: 20px; }
+  .status.error { color: #e53e3e; }
+  .status.ok { color: #0f6e56; }
+
+  .empty-state { text-align: center; color: #a0aec0; padding: 40px 20px; font-size: 14px; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #e2e8f0; border-top-color: #0f6e56; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MediQuery AI — Hospital Patient Records</h1>
+  <span>Natural Language Query System · AlloyDB AI · GenAI Academy APAC</span>
+</header>
+
+<div class="container">
+
+  <div class="query-bar">
+    <label>Ask a question about patient records</label>
+    <div class="query-row">
+      <input type="text" id="nlInput" placeholder='e.g. "Show me diabetic patients over 60"' />
+      <button id="runBtn" onclick="runQuery()">Run Query</button>
+    </div>
+    <div class="demo-pills" id="demoPills"></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="dashboard">
+    <div class="card">
+      <h2>Results <span class="count-badge" id="countBadge" style="display:none"></span></h2>
+      <div class="sql-box" id="sqlBox" style="display:none"></div>
+      <div class="table-wrap">
+        <div class="empty-state" id="emptyState">Run a query to see results here.</div>
+        <table class="results-table" id="resultsTable" style="display:none">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Chart</h2>
+      <div class="chart-wrap">
+        <div class="empty-state" id="chartEmpty">Chart will appear automatically based on your results.</div>
+        <canvas id="myChart" style="display:none"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="history">
+    <div class="card">
+      <h2>Query History</h2>
+      <div id="historyList"><div class="empty-state">No queries yet.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let chartInstance = null;
+let history = [];
+
+async function loadDemo() {
+  const res = await fetch('/demo');
+  const data = await res.json();
+  const pills = document.getElementById('demoPills');
+  data.queries.forEach(q => {
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    pill.textContent = q;
+    pill.onclick = () => { document.getElementById('nlInput').value = q; runQuery(); };
+    pills.appendChild(pill);
+  });
+}
+
+async function runQuery() {
+  const input = document.getElementById('nlInput');
+  const q = input.value.trim();
+  if (!q) return;
+
+  const btn = document.getElementById('runBtn');
+  const status = document.getElementById('status');
+  btn.disabled = true;
+  status.innerHTML = '<span class="spinner"></span>Translating and executing...';
+  status.className = 'status';
+
+  try {
+    const res = await fetch('/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q })
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      status.textContent = 'Error: ' + data.error;
+      status.className = 'status error';
+      return;
+    }
+
+    status.textContent = `Done — ${data.count} row(s) returned.`;
+    status.className = 'status ok';
+
+    renderSQL(data.sql);
+    renderTable(data.columns, data.rows);
+    renderChart(data.columns, data.rows);
+    addHistory(q, data.count);
+
+  } catch(e) {
+    status.textContent = 'Request failed: ' + e.message;
+    status.className = 'status error';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderSQL(sql) {
+  const box = document.getElementById('sqlBox');
+  box.textContent = sql;
+  box.style.display = 'block';
+}
+
+function renderTable(columns, rows) {
+  const empty = document.getElementById('emptyState');
+  const table = document.getElementById('resultsTable');
+  const head = document.getElementById('tableHead');
+  const body = document.getElementById('tableBody');
+  const badge = document.getElementById('countBadge');
+
+  head.innerHTML = '<tr>' + columns.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  body.innerHTML = rows.map(row =>
+    '<tr>' + columns.map(c => `<td>${row[c] ?? 'NULL'}</td>`).join('') + '</tr>'
+  ).join('');
+
+  badge.textContent = rows.length + ' rows';
+  badge.style.display = 'inline-block';
+  empty.style.display = 'none';
+  table.style.display = 'table';
+}
+
+function renderChart(columns, rows) {
+  const canvas = document.getElementById('myChart');
+  const empty = document.getElementById('chartEmpty');
+
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  const numCols = columns.filter(c => rows.length > 0 && !isNaN(parseFloat(rows[0][c])));
+  const labelCol = columns.find(c => isNaN(parseFloat(rows[0]?.[c])));
+
+  if (!labelCol || numCols.length === 0 || rows.length === 0) {
+    canvas.style.display = 'none';
+    empty.style.display = 'block';
+    empty.textContent = 'No chartable data in these results.';
+    return;
+  }
+
+  const labels = rows.map(r => String(r[labelCol]).substring(0, 20));
+  const values = rows.map(r => parseFloat(r[numCols[0]]) || 0);
+  const isBar = rows.length <= 15;
+
+  canvas.style.display = 'block';
+  empty.style.display = 'none';
+
+  chartInstance = new Chart(canvas, {
+    type: isBar ? 'bar' : 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: numCols[0],
+        data: values,
+        backgroundColor: 'rgba(15, 110, 86, 0.7)',
+        borderColor: '#0f6e56',
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxRotation: 45, font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function addHistory(q, count) {
+  history.unshift({ q, count, time: new Date().toLocaleTimeString() });
+  const list = document.getElementById('historyList');
+  list.innerHTML = history.map(h => `
+    <div class="history-item" onclick="document.getElementById('nlInput').value='${h.q.replace(/'/g,"\\'")}'; runQuery()">
+      <span class="q">${h.q}</span>
+      <span class="meta">${h.count} rows · ${h.time}</span>
+    </div>
+  `).join('');
+}
+
+document.getElementById('nlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runQuery();
+});
+
+loadDemo();
+</script>
+</body>
+</html>
