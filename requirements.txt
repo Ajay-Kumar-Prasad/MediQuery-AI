@@ -1,0 +1,19 @@
+# MediQuery AI — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# ── Database ──────────────────────────────────────────────────────────────────
+psycopg2-binary==2.9.9          # PostgreSQL / AlloyDB driver
+
+# ── Data loading ──────────────────────────────────────────────────────────────
+pandas==2.2.2                   # CSV parsing and data transformation
+SQLAlchemy==2.0.30              # ORM (used by pandas .to_sql for bulk inserts)
+
+# ── Google Cloud (for Vertex AI IAM auth if needed outside AlloyDB) ───────────
+google-cloud-aiplatform==1.57.0 # Vertex AI SDK (optional — AlloyDB calls natively)
+google-auth==2.29.0             # GCP authentication
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1            # Load .env file for local development
+tabulate==0.9.0                 # Optional: pretty-print tables in CLI
+
+google-genai

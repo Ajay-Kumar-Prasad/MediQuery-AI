@@ -27,7 +27,7 @@ Healthcare workers — doctors, nurses, and administrative staff — often need 
 |---|---|
 | Custom dataset (not lab default) | Kaggle Healthcare Dataset — 10,000 synthetic patient records |
 | Schema created/modified by you | `risk_flags` table — fully custom, not in any downloaded dataset |
-| AlloyDB AI natural language enabled | `google_ml_integration` extension + Vertex AI `text-bison@002` |
+| AlloyDB AI natural language enabled | `google_ml_integration` extension + Vertex AI `gemini-2.5-flash` |
 | Original natural language queries | 5 original queries written for this use case |
 | NL → SQL → Execute → Results | Full pipeline: `google_ml.predict()` → execute → structured output |
 
